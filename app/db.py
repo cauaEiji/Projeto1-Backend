@@ -1,9 +1,10 @@
 import mysql.connector
+from flask import current_app, g
 
 from app import config
 
 
-def get_connection():
+def conectar():
     return mysql.connector.connect(
         host=config.DB_HOST,
         port=config.DB_PORT,
@@ -13,25 +14,50 @@ def get_connection():
     )
 
 
-INDICE_JA_EXISTE = 1061  # ocorre quando o init_db roda de novo
+# uma conexão por requisição, guardada no "g" do Flask
+def get_db():
+    if "db" not in g:
+        current_app.logger.info("Conectando ao banco de dados...")
+        g.db = conectar()
+    return g.db
+
+
+# chamada automaticamente no fim de cada requisição (teardown_appcontext)
+def close_db(exception):
+    db = g.pop("db", None)
+    if db is not None:
+        current_app.logger.info("Desconectando do banco de dados...")
+        db.close()
 
 
 def init_db():
-    with open(config.SCHEMA_PATH, encoding="utf-8") as f:
-        schema = f.read()
-    comandos = [c.strip() for c in schema.split(";") if c.strip()]
+    conn = conectar()
+    cursor = conn.cursor()
 
-    cnx = get_connection()
-    cur = cnx.cursor()
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS usuarios (
+            id        INT AUTO_INCREMENT PRIMARY KEY,
+            nome      VARCHAR(100) NOT NULL,
+            email     VARCHAR(150) NOT NULL UNIQUE,
+            senha     VARCHAR(60)  NOT NULL,
+            criado_em DATETIME DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
 
-    for comando in comandos:
-        try:
-            cur.execute(comando)
-        except mysql.connector.Error as e:
-            if e.errno != INDICE_JA_EXISTE:
-                raise
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS eventos (
+            id         INT AUTO_INCREMENT PRIMARY KEY,
+            usuario_id INT NOT NULL,
+            titulo     VARCHAR(150) NOT NULL,
+            descricao  TEXT,
+            local      VARCHAR(120) NOT NULL,
+            data       DATE NOT NULL,
+            hora       TIME,
+            criado_em  DATETIME DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+        )
+    ''')
 
-    cnx.commit()
-
-    cur.close()
-    cnx.close()
+    conn.commit()
+    cursor.close()
+    conn.close()
