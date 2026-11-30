@@ -34,6 +34,14 @@ def create_app():
     def index():
         return app.send_static_file("index.html")
 
+    @app.get("/login")
+    def pagina_login():
+        return app.send_static_file("login.html")
+
+    @app.get("/cadastro")
+    def pagina_cadastro():
+        return app.send_static_file("cadastro.html")
+
     # erros de validação do Pydantic -> {"erro": "campo: mensagem; ..."}
     @app.errorhandler(ValidationError)
     def handle_validation(e):

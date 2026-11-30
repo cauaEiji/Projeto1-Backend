@@ -11,21 +11,7 @@ const mensagem = document.getElementById("mensagem");
 const campoBusca = document.getElementById("busca");
 const perfil = document.getElementById("perfil");
 
-// faz a requisição e devolve { ok, status, dados }
-async function api(url, metodo = "GET", corpo = null) {
-  const opcoes = { method: metodo, headers: {} };
-  if (corpo) {
-    opcoes.headers["Content-Type"] = "application/json";
-    opcoes.body = JSON.stringify(corpo);
-  }
-  const resp = await fetch(url, opcoes);
-  const dados = await resp.json();
-  return { ok: resp.ok, status: resp.status, dados };
-}
-
-function erroDe(dados) {
-  return dados.erro || dados.detail || "Erro inesperado";
-}
+// api() e erroDe() ficam em /js/api.js
 
 function mostrarMensagem(texto, tipo, elemento = mensagem) {
   elemento.textContent = texto;
@@ -235,36 +221,7 @@ async function excluirEvento(id) {
   atualizarListas();
 }
 
-document.getElementById("form-login").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const { ok, dados } = await api("/api/sessao", "POST", {
-    email: document.getElementById("login-email").value,
-    senha: document.getElementById("login-senha").value,
-  });
-  if (!ok) {
-    mostrarMensagem(erroDe(dados), "erro", mensagemUsuario);
-    return;
-  }
-  e.target.reset();
-  mostrarMensagem("", "", mensagemUsuario);
-  entrar(dados);
-});
-
-document.getElementById("form-cadastro").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const { ok, dados } = await api("/api/usuarios", "POST", {
-    nome: document.getElementById("cadastro-nome").value,
-    email: document.getElementById("cadastro-email").value,
-    senha: document.getElementById("cadastro-senha").value,
-  });
-  if (!ok) {
-    mostrarMensagem(erroDe(dados), "erro", mensagemUsuario);
-    return;
-  }
-  e.target.reset();
-  mostrarMensagem("Usuário cadastrado!", "ok", mensagemUsuario);
-  entrar(dados);
-});
+// login e cadastro ficam em páginas próprias: /login e /cadastro (js/auth.js)
 
 document.getElementById("sair").addEventListener("click", async () => {
   await api("/api/sessao", "DELETE");

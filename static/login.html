@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Entrar - Agenda de Eventos</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main class="estreito">
+    <h1><a href="/" class="titulo-link">Agenda de Eventos</a></h1>
+
+    <section class="caixa">
+      <h2>Entrar</h2>
+      <form id="form-login" class="empilhado" data-url="/api/sessao">
+        <input name="email" type="email" placeholder="Email" required autofocus>
+        <input name="senha" type="password" placeholder="Senha" required>
+        <button type="submit">Entrar</button>
+      </form>
+      <p id="mensagem-auth"></p>
+      <p class="rodape-auth">Não tem conta? <a href="/cadastro">Cadastre-se</a></p>
+      <p class="rodape-auth"><a href="/">&larr; Voltar para os eventos</a></p>
+    </section>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+</body>
+</html>

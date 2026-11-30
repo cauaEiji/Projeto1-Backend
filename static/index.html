@@ -13,18 +13,11 @@
     <section class="caixa">
       <h2>Minha conta</h2>
       <div id="area-login">
-        <form id="form-login" class="linha">
-          <input id="login-email" type="email" placeholder="Email" required>
-          <input id="login-senha" type="password" placeholder="Senha" required>
-          <button type="submit">Entrar</button>
-        </form>
-        <p>Não tem conta? Cadastre-se:</p>
-        <form id="form-cadastro" class="linha">
-          <input id="cadastro-nome" placeholder="Nome" required>
-          <input id="cadastro-email" type="email" placeholder="Email" required>
-          <input id="cadastro-senha" type="password" placeholder="Senha (mín. 6)" required>
-          <button type="submit">Cadastrar</button>
-        </form>
+        <p>Entre na sua conta para cadastrar eventos.</p>
+        <div class="linha">
+          <a href="/login" class="botao">Entrar</a>
+          <a href="/cadastro" class="botao secundario">Cadastrar</a>
+        </div>
       </div>
       <div id="area-usuario" hidden>
         <div class="linha topo">
@@ -87,6 +80,7 @@
     </section>
   </main>
 
+  <script src="/js/api.js"></script>
   <script src="/js/app.js"></script>
 </body>
 </html>
