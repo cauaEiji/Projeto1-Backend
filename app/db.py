@@ -54,10 +54,36 @@ def init_db():
             data       DATE NOT NULL,
             hora       TIME,
             criado_em  DATETIME DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+            FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE,
+            INDEX idx_eventos_data (data),
+            INDEX idx_eventos_titulo (titulo)
         )
     ''')
+
+    atualizar_banco_antigo(cursor)
 
     conn.commit()
     cursor.close()
     conn.close()
+
+
+# O "CREATE TABLE IF NOT EXISTS" não altera tabelas que já existem.
+# Bancos criados no Projeto 1 não têm a coluna "senha" nem os índices,
+# então aqui adicionamos o que estiver faltando.
+def atualizar_banco_antigo(cursor):
+    cursor.execute(
+        "SELECT COUNT(*) FROM information_schema.COLUMNS "
+        "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'usuarios' AND COLUMN_NAME = 'senha'"
+    )
+    if cursor.fetchone()[0] == 0:
+        # usuários antigos ficam com senha vazia e não conseguem fazer login
+        cursor.execute("ALTER TABLE usuarios ADD COLUMN senha VARCHAR(60) NOT NULL DEFAULT '' AFTER email")
+
+    for nome, coluna in (("idx_eventos_data", "data"), ("idx_eventos_titulo", "titulo")):
+        cursor.execute(
+            "SELECT COUNT(*) FROM information_schema.STATISTICS "
+            "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'eventos' AND INDEX_NAME = %s",
+            (nome,),
+        )
+        if cursor.fetchone()[0] == 0:
+            cursor.execute(f"CREATE INDEX {nome} ON eventos ({coluna})")

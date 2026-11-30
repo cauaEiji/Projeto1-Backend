@@ -159,9 +159,7 @@ async function buscarUsuarios(nome) {
     info.className = "info";
     const nomeUsuario = document.createElement("strong");
     nomeUsuario.textContent = u.nome;
-    const email = document.createElement("p");
-    email.textContent = u.email;
-    info.append(nomeUsuario, email);
+    info.append(nomeUsuario);
 
     const btn = document.createElement("button");
     btn.type = "button";
@@ -179,7 +177,6 @@ async function abrirPerfil(id) {
 
   perfilAbertoId = id;
   document.getElementById("perfil-nome").textContent = dados.nome;
-  document.getElementById("perfil-email").textContent = dados.email;
   document.getElementById("perfil-total").textContent = `Eventos publicados: ${dados.total_eventos}`;
   carregarLista(
     document.getElementById("perfil-eventos"),

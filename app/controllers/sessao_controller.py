@@ -27,7 +27,8 @@ def usuario_logado():
 @validate()
 def login(body: UsuarioLogin):
     usuario = Usuario(get_db()).buscar_por_email(body.email)
-    if not usuario or not bcrypt.checkpw(body.senha.encode(), usuario["senha"].encode()):
+    # usuários antigos (sem senha cadastrada) têm senha vazia: o bcrypt daria erro com ""
+    if not usuario or not usuario["senha"] or not bcrypt.checkpw(body.senha.encode(), usuario["senha"].encode()):
         current_app.logger.warning(f"Tentativa de login inválida para {body.email}")
         return jsonify(erro="email ou senha inválidos"), 401
 

@@ -21,7 +21,7 @@ def listar(query: UsuarioQuery):
 # GET /api/usuarios/<id>  -> perfil
 @bp.get("/<int:usuario_id>")
 def perfil(usuario_id):
-    usuario = Usuario(get_db()).buscar(usuario_id)
+    usuario = Usuario(get_db()).buscar_publico(usuario_id)
     if not usuario:
         return jsonify(erro="usuário não encontrado"), 404
     _, usuario["total_eventos"] = Evento(get_db()).listar(usuario_id=usuario_id, limite=1)
