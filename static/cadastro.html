@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cadastrar - Agenda de Eventos</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main class="estreito">
+    <h1><a href="/" class="titulo-link">Agenda de Eventos</a></h1>
+
+    <section class="caixa">
+      <h2>Criar conta</h2>
+      <form id="form-cadastro" class="empilhado" data-url="/api/usuarios">
+        <input name="nome" placeholder="Nome" required autofocus>
+        <input name="email" type="email" placeholder="Email" required>
+        <input name="senha" type="password" placeholder="Senha (mín. 6)" minlength="6" required>
+        <button type="submit">Cadastrar</button>
+      </form>
+      <p id="mensagem-auth"></p>
+      <p class="rodape-auth">Já tem conta? <a href="/login">Entrar</a></p>
+      <p class="rodape-auth"><a href="/">&larr; Voltar para os eventos</a></p>
+    </section>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+</body>
+</html>

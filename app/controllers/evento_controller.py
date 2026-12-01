@@ -1,81 +1,67 @@
-from datetime import date, time
+from flask import Blueprint, current_app, jsonify, session
+from flask_pydantic import validate
 
-from app.models import evento, usuario
-from app.pagination import montar_pagina, parse_paginacao
+from app.db import get_db
+from app.models.evento import Evento
+from app.pydantic_models.evento import EventoCreate, EventoQuery
+from app.seguranca import login_obrigatorio
 
-
-def _data_valida(valor):
-    try:
-        date.fromisoformat(valor)
-        return True
-    except (TypeError, ValueError):
-        return False
+bp = Blueprint("eventos", __name__, url_prefix="/api/eventos")
 
 
-def _hora_valida(valor):
-    try:
-        time.fromisoformat(valor)
-        return True
-    except (TypeError, ValueError):
-        return False
-
-
-def listar(args, usuario_id=None, termo=None):
-    nome = (termo or args.get("nome") or "").strip()
-    data = (args.get("data") or "").strip()
-
-    if data and not _data_valida(data):
-        return {"erro": "data deve estar no formato AAAA-MM-DD"}, 400
-
-    page, per_page, erro = parse_paginacao(args)
-    if erro:
-        return {"erro": erro}, 400
-
-    total = evento.contar(nome or None, data or None, usuario_id)
-    itens = evento.listar(
-        nome or None, data or None, limit=per_page, offset=(page - 1) * per_page, usuario_id=usuario_id
+# GET /api/eventos
+@bp.get("")
+@validate()
+def listar(query: EventoQuery):
+    eventos, total = Evento(get_db()).listar(
+        nome=query.nome.strip(),
+        data=query.data,
+        usuario_id=query.usuario_id,
+        limite=query.per_page,
+        deslocamento=(query.page - 1) * query.per_page,
     )
-    return montar_pagina(itens, total, page, per_page), 200
+    return jsonify(
+        items=eventos,
+        page=query.page,
+        per_page=query.per_page,
+        total=total,
+        total_pages=(total + query.per_page - 1) // query.per_page,
+    ), 200
 
 
-def buscar(termo, args):
-    return listar(args, termo=termo)
-
-
+# GET /api/eventos/<id>
+@bp.get("/<int:evento_id>")
 def obter(evento_id):
-    ev = evento.buscar(evento_id)
-    if not ev:
-        return {"erro": "evento não encontrado"}, 404
-    return ev, 200
+    evento = Evento(get_db()).buscar(evento_id)
+    if not evento:
+        return jsonify(erro="evento não encontrado"), 404
+    return jsonify(evento), 200
 
 
-def criar(dados):
-    usuario_id = dados.get("usuario_id")
-    titulo = str(dados.get("titulo", "")).strip()
-    descricao = str(dados.get("descricao", "")).strip()
-    local = str(dados.get("local", "")).strip()
-    data = str(dados.get("data", "")).strip()
-    hora = str(dados.get("hora", "")).strip()
-
-    erros = []
-    if not isinstance(usuario_id, int) or not usuario.buscar(usuario_id):
-        erros.append("usuario_id é obrigatório e deve ser de um usuário existente")
-    if not titulo:
-        erros.append("titulo é obrigatório")
-    if not local:
-        erros.append("local é obrigatório")
-    if not _data_valida(data):
-        erros.append("data é obrigatória no formato AAAA-MM-DD")
-    if hora and not _hora_valida(hora):
-        erros.append("hora deve estar no formato HH:MM")
-    if erros:
-        return {"erro": "; ".join(erros)}, 400
-
-    novo = evento.criar(usuario_id, titulo, descricao or None, local, data, hora or None)
-    return novo, 201
+# POST /api/eventos  
+@bp.post("")
+@login_obrigatorio
+@validate()
+def criar(body: EventoCreate):
+    model = Evento(get_db())
+    evento_id = model.criar(
+        session["usuario_id"], body.titulo, body.descricao or None, body.local, body.data, body.hora
+    )
+    current_app.logger.info(f"Evento {evento_id} criado pelo usuário {session['usuario_id']}")
+    return jsonify(model.buscar(evento_id)), 201
 
 
+# DELETE /api/eventos/<id>  
+@bp.delete("/<int:evento_id>")
+@login_obrigatorio
 def excluir(evento_id):
-    if not evento.excluir(evento_id):
-        return {"erro": "evento não encontrado"}, 404
-    return {"mensagem": "evento excluído"}, 200
+    model = Evento(get_db())
+    evento = model.buscar(evento_id)
+    if not evento:
+        return jsonify(erro="evento não encontrado"), 404
+    if evento["usuario_id"] != session["usuario_id"]:
+        return jsonify(erro="você só pode excluir os seus eventos"), 403
+
+    model.excluir(evento_id)
+    current_app.logger.info(f"Evento {evento_id} excluído pelo usuário {session['usuario_id']}")
+    return jsonify(mensagem="evento excluído"), 200

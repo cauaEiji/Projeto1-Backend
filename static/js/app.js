@@ -1,28 +1,17 @@
-const API_EVENTOS = "/api/eventos";
-const API_USUARIOS = "/api/usuarios";
 const ITENS_POR_PAGINA = 5;
 
 let usuarioAtual = null;
 let perfilAbertoId = null;
 
-const formUsuario = document.getElementById("form-usuario");
+const areaLogin = document.getElementById("area-login");
 const areaUsuario = document.getElementById("area-usuario");
-const usuarioAtualTexto = document.getElementById("usuario-atual");
-const meusEventos = document.getElementById("meus-eventos");
-const paginacaoMeus = document.getElementById("paginacao-meus");
 const mensagemUsuario = document.getElementById("mensagem-usuario");
 const secaoEvento = document.getElementById("secao-evento");
-
-const formEvento = document.getElementById("form-evento");
-const formBusca = document.getElementById("form-busca");
-const campoBusca = document.getElementById("busca");
-const lista = document.getElementById("lista");
 const mensagem = document.getElementById("mensagem");
-const paginacaoEventos = document.getElementById("paginacao-eventos");
-
-const formUsuarios = document.getElementById("form-usuarios");
-const listaUsuarios = document.getElementById("lista-usuarios");
+const campoBusca = document.getElementById("busca");
 const perfil = document.getElementById("perfil");
+
+// api() e erroDe() ficam em /js/api.js
 
 function mostrarMensagem(texto, tipo, elemento = mensagem) {
   elemento.textContent = texto;
@@ -58,6 +47,7 @@ function renderPaginacao(container, pagina, onMudarPagina) {
   container.append(anterior, texto, proxima);
 }
 
+// textContent é usado em todo lugar: o navegador nunca interpreta o texto como HTML (XSS)
 function criarItemEvento(ev) {
   const li = document.createElement("li");
 
@@ -92,12 +82,16 @@ function criarItemEvento(ev) {
     info.append(desc);
   }
 
-  const btn = document.createElement("button");
-  btn.className = "excluir";
-  btn.textContent = "Excluir";
-  btn.addEventListener("click", () => excluirEvento(ev.id));
+  li.append(info);
 
-  li.append(info, btn);
+  // só o autor vê o botão de excluir (o servidor também confere)
+  if (usuarioAtual && usuarioAtual.id === ev.usuario_id) {
+    const btn = document.createElement("button");
+    btn.className = "excluir";
+    btn.textContent = "Excluir";
+    btn.addEventListener("click", () => excluirEvento(ev.id));
+    li.append(btn);
+  }
   return li;
 }
 
@@ -113,36 +107,41 @@ function renderEventos(ul, eventos) {
   }
 }
 
-async function carregarEventos(nome = "", pagina = 1) {
-  const params = new URLSearchParams({ page: pagina, per_page: ITENS_POR_PAGINA });
-  if (nome) params.set("nome", nome);
-
-  const resp = await fetch(`${API_EVENTOS}?${params}`);
-  const dados = await resp.json();
-
-  if (!resp.ok) {
-    mostrarMensagem(dados.erro, "erro");
+// carrega uma página de eventos (filtros: nome, usuario_id) numa lista
+async function carregarLista(ul, paginacao, filtros, pagina) {
+  const params = new URLSearchParams({ page: pagina, per_page: ITENS_POR_PAGINA, ...filtros });
+  const { ok, dados } = await api(`/api/eventos?${params}`);
+  if (!ok) {
+    mostrarMensagem(erroDe(dados), "erro");
     return;
   }
-
-  renderEventos(lista, dados.items);
-  renderPaginacao(paginacaoEventos, dados, (p) => carregarEventos(campoBusca.value.trim(), p));
+  renderEventos(ul, dados.items);
+  renderPaginacao(paginacao, dados, (p) => carregarLista(ul, paginacao, filtros, p));
 }
 
-async function carregarMeusEventos(pagina = 1) {
+function carregarEventos(pagina = 1) {
+  const nome = campoBusca.value.trim();
+  carregarLista(
+    document.getElementById("lista"),
+    document.getElementById("paginacao-eventos"),
+    nome ? { nome } : {},
+    pagina
+  );
+}
+
+function carregarMeusEventos() {
   if (!usuarioAtual) return;
-
-  const params = new URLSearchParams({ page: pagina, per_page: ITENS_POR_PAGINA });
-  const resp = await fetch(`${API_USUARIOS}/${usuarioAtual.id}/eventos?${params}`);
-  const dados = await resp.json();
-
-  renderEventos(meusEventos, dados.items);
-  renderPaginacao(paginacaoMeus, dados, (p) => carregarMeusEventos(p));
+  carregarLista(
+    document.getElementById("meus-eventos"),
+    document.getElementById("paginacao-meus"),
+    { usuario_id: usuarioAtual.id },
+    1
+  );
 }
 
 async function buscarUsuarios(nome) {
-  const resp = await fetch(`${API_USUARIOS}/busca/${encodeURIComponent(nome)}`);
-  const usuarios = await resp.json();
+  const { dados: usuarios } = await api(`/api/usuarios?${new URLSearchParams({ nome })}`);
+  const listaUsuarios = document.getElementById("lista-usuarios");
 
   listaUsuarios.innerHTML = "";
   if (usuarios.length === 0) {
@@ -160,9 +159,7 @@ async function buscarUsuarios(nome) {
     info.className = "info";
     const nomeUsuario = document.createElement("strong");
     nomeUsuario.textContent = u.nome;
-    const email = document.createElement("p");
-    email.textContent = u.email;
-    info.append(nomeUsuario, email);
+    info.append(nomeUsuario);
 
     const btn = document.createElement("button");
     btn.type = "button";
@@ -175,108 +172,91 @@ async function buscarUsuarios(nome) {
 }
 
 async function abrirPerfil(id) {
-  const resp = await fetch(`${API_USUARIOS}/${id}`);
-  const dados = await resp.json();
-  if (!resp.ok) return;
+  const { ok, dados } = await api(`/api/usuarios/${id}`);
+  if (!ok) return;
 
   perfilAbertoId = id;
   document.getElementById("perfil-nome").textContent = dados.nome;
-  document.getElementById("perfil-email").textContent = dados.email;
   document.getElementById("perfil-total").textContent = `Eventos publicados: ${dados.total_eventos}`;
-  renderEventos(document.getElementById("perfil-eventos"), dados.eventos);
+  carregarLista(
+    document.getElementById("perfil-eventos"),
+    document.getElementById("paginacao-perfil"),
+    { usuario_id: id },
+    1
+  );
 
   perfil.hidden = false;
   document.getElementById("secao-usuarios").scrollIntoView({ behavior: "smooth" });
 }
 
 function atualizarListas() {
-  carregarMeusEventos(1);
-  carregarEventos(campoBusca.value.trim(), 1);
+  carregarMeusEventos();
+  carregarEventos();
   if (!perfil.hidden) abrirPerfil(perfilAbertoId);
 }
 
-async function excluirEvento(id) {
-  const resp = await fetch(`${API_EVENTOS}/${id}`, { method: "DELETE" });
-  const dados = await resp.json();
-  mostrarMensagem(resp.ok ? "Evento excluído." : dados.erro, resp.ok ? "ok" : "erro");
+function entrar(usuario) {
+  usuarioAtual = usuario;
+  document.getElementById("usuario-atual").textContent = `Olá, ${usuario.nome} (${usuario.email}). Seus eventos:`;
+  areaLogin.hidden = true;
+  areaUsuario.hidden = false;
+  secaoEvento.hidden = false;
   atualizarListas();
 }
 
-formUsuario.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const usuario = {
-    nome: document.getElementById("usuario-nome").value,
-    email: document.getElementById("usuario-email").value,
-  };
-
-  const resp = await fetch(API_USUARIOS, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(usuario),
-  });
-  const dados = await resp.json();
-
-  if (!resp.ok) {
-    mostrarMensagem(dados.erro, "erro", mensagemUsuario);
-    return;
-  }
-
-  usuarioAtual = dados;
-  usuarioAtualTexto.textContent = `Olá, ${dados.nome} (${dados.email}). Seus eventos:`;
-  mostrarMensagem(resp.status === 201 ? "Usuário cadastrado!" : "", "ok", mensagemUsuario);
-  formUsuario.reset();
-  formUsuario.hidden = true;
-  areaUsuario.hidden = false;
-  secaoEvento.hidden = false;
-  carregarMeusEventos(1);
-});
-
-document.getElementById("sair").addEventListener("click", () => {
+function sair() {
   usuarioAtual = null;
-  formUsuario.hidden = false;
+  areaLogin.hidden = false;
   areaUsuario.hidden = true;
   secaoEvento.hidden = true;
+  atualizarListas();
+}
+
+async function excluirEvento(id) {
+  const { ok, dados } = await api(`/api/eventos/${id}`, "DELETE");
+  mostrarMensagem(ok ? "Evento excluído." : erroDe(dados), ok ? "ok" : "erro", mensagemUsuario);
+  atualizarListas();
+}
+
+// login e cadastro ficam em páginas próprias: /login e /cadastro (js/auth.js)
+
+document.getElementById("sair").addEventListener("click", async () => {
+  await api("/api/sessao", "DELETE");
   mostrarMensagem("", "", mensagemUsuario);
+  sair();
 });
 
-formEvento.addEventListener("submit", async (e) => {
+document.getElementById("form-evento").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const evento = {
-    usuario_id: usuarioAtual.id,
+  const { ok, status, dados } = await api("/api/eventos", "POST", {
     titulo: document.getElementById("titulo").value,
     local: document.getElementById("local").value,
     data: document.getElementById("data").value,
-    hora: document.getElementById("hora").value,
+    hora: document.getElementById("hora").value || null,
     descricao: document.getElementById("descricao").value,
-  };
-
-  const resp = await fetch(API_EVENTOS, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(evento),
   });
-  const dados = await resp.json();
 
-  if (resp.ok) {
+  if (ok) {
     mostrarMensagem("Evento cadastrado!", "ok");
-    formEvento.reset();
+    e.target.reset();
     atualizarListas();
   } else {
-    mostrarMensagem(dados.erro, "erro");
+    mostrarMensagem(erroDe(dados), "erro");
+    if (status === 401) sair();
   }
 });
 
-formBusca.addEventListener("submit", (e) => {
+document.getElementById("form-busca").addEventListener("submit", (e) => {
   e.preventDefault();
-  carregarEventos(campoBusca.value.trim(), 1);
+  carregarEventos();
 });
 
 document.getElementById("limpar").addEventListener("click", () => {
   campoBusca.value = "";
-  carregarEventos("", 1);
+  carregarEventos();
 });
 
-formUsuarios.addEventListener("submit", (e) => {
+document.getElementById("form-usuarios").addEventListener("submit", (e) => {
   e.preventDefault();
   buscarUsuarios(document.getElementById("busca-usuario").value.trim());
 });
@@ -286,4 +266,5 @@ document.getElementById("fechar-perfil").addEventListener("click", () => {
   perfilAbertoId = null;
 });
 
-carregarEventos();
+// ao abrir a página, verifica se já existe uma sessão ativa
+api("/api/sessao").then(({ ok, dados }) => (ok ? entrar(dados) : carregarEventos()));

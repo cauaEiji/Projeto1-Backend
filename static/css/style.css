@@ -53,8 +53,27 @@ button {
   cursor: pointer;
 }
 
-button:hover { opacity: 0.9; }
-button.secundario { background: #777; }
+/* link com cara de botão (Entrar / Cadastrar na página inicial) */
+a.botao {
+  display: inline-block;
+  padding: 8px 16px;
+  border-radius: 4px;
+  background: #2d6cdf;
+  color: #fff;
+  text-decoration: none;
+}
+
+button:hover, a.botao:hover { opacity: 0.9; }
+button.secundario, a.botao.secundario { background: #777; }
+button:disabled { opacity: 0.6; cursor: default; }
+
+/* páginas de login e cadastro */
+main.estreito { max-width: 420px; }
+.empilhado { display: flex; flex-direction: column; gap: 10px; }
+#mensagem-auth { min-height: 1.2em; margin: 10px 0 0; }
+.rodape-auth { margin: 8px 0 0; text-align: center; }
+.rodape-auth a { color: #2d6cdf; }
+a.titulo-link { color: inherit; text-decoration: none; }
 button.excluir { background: #c0392b; }
 
 #mensagem, #mensagem-usuario { min-height: 1.2em; margin: 8px 0 0; }

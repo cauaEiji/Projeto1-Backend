@@ -1,45 +1,46 @@
-from app.controllers import evento_controller
-from app.models import evento, usuario
+import bcrypt
+from flask import Blueprint, current_app, jsonify, session
+from flask_pydantic import validate
+
+from app.db import get_db
+from app.models.evento import Evento
+from app.models.usuario import Usuario
+from app.pydantic_models.usuario import UsuarioCreate, UsuarioQuery
+
+bp = Blueprint("usuarios", __name__, url_prefix="/api/usuarios")
 
 
-def listar():
-    return usuario.listar(), 200
+# GET /api/usuarios?nome=
+@bp.get("")
+@validate()
+def listar(query: UsuarioQuery):
+    usuarios = Usuario(get_db()).listar(query.nome.strip())
+    return jsonify(usuarios), 200
 
 
-def entrar(dados):
-    nome = str(dados.get("nome", "")).strip()
-    email = str(dados.get("email", "")).strip().lower()
-
-    if "@" not in email:
-        return {"erro": "email é obrigatório e deve ser válido"}, 400
-
-    # email já cadastrado: entra como esse usuário
-    existente = usuario.buscar_por_email(email)
-    if existente:
-        return existente, 200
-
-    if not nome:
-        return {"erro": "nome é obrigatório"}, 400
-
-    novo = usuario.criar(nome, email)
-    return novo, 201
+# GET /api/usuarios/<id>  -> perfil
+@bp.get("/<int:usuario_id>")
+def perfil(usuario_id):
+    usuario = Usuario(get_db()).buscar_publico(usuario_id)
+    if not usuario:
+        return jsonify(erro="usuário não encontrado"), 404
+    _, usuario["total_eventos"] = Evento(get_db()).listar(usuario_id=usuario_id, limite=1)
+    return jsonify(usuario), 200
 
 
-def buscar_por_nome(nome):
-    return usuario.buscar_por_nome(nome.strip()), 200
+# POST /api/usuarios  -> cadastro (já entra logado)
+@bp.post("")
+@validate()
+def cadastrar(body: UsuarioCreate):
+    model = Usuario(get_db())
+    if model.buscar_por_email(body.email):
+        return jsonify(erro="email já cadastrado"), 409
 
+    # a senha é salva como hash (bcrypt), nunca em texto puro
+    senha_hash = bcrypt.hashpw(body.senha.encode(), bcrypt.gensalt()).decode()
+    usuario_id = model.criar(body.nome, body.email, senha_hash)
+    current_app.logger.info(f"Novo usuário cadastrado: {usuario_id}")
 
-def obter_perfil(usuario_id):
-    u = usuario.buscar(usuario_id)
-    if not u:
-        return {"erro": "usuário não encontrado"}, 404
-
-    u["eventos"] = evento.listar_por_usuario(usuario_id)
-    u["total_eventos"] = len(u["eventos"])
-    return u, 200
-
-
-def listar_eventos(usuario_id, args):
-    if not usuario.buscar(usuario_id):
-        return {"erro": "usuário não encontrado"}, 404
-    return evento_controller.listar(args, usuario_id)
+    session.clear()
+    session["usuario_id"] = usuario_id
+    return jsonify(model.buscar(usuario_id)), 201
