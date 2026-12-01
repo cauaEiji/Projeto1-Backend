@@ -22,7 +22,7 @@ class Usuario:
         self._cursor.execute("SELECT id, nome FROM usuarios WHERE id = %s", (usuario_id,))
         return self._cursor.fetchone()
 
-    # traz também o hash da senha, usado só no login
+    #  hash da senha, usado só no login
     def buscar_por_email(self, email):
         self._cursor.execute("SELECT id, nome, email, senha FROM usuarios WHERE email = %s", (email,))
         return self._cursor.fetchone()

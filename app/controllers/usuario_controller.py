@@ -28,7 +28,7 @@ def perfil(usuario_id):
     return jsonify(usuario), 200
 
 
-# POST /api/usuarios  {nome, email, senha}  -> cadastro (já entra logado)
+# POST /api/usuarios  -> cadastro (já entra logado)
 @bp.post("")
 @validate()
 def cadastrar(body: UsuarioCreate):

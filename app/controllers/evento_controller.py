@@ -9,7 +9,7 @@ from app.seguranca import login_obrigatorio
 bp = Blueprint("eventos", __name__, url_prefix="/api/eventos")
 
 
-# GET /api/eventos?nome=&data=AAAA-MM-DD&usuario_id=&page=&per_page=
+# GET /api/eventos
 @bp.get("")
 @validate()
 def listar(query: EventoQuery):
@@ -38,7 +38,7 @@ def obter(evento_id):
     return jsonify(evento), 200
 
 
-# POST /api/eventos  {titulo, local, data, hora, descricao}  (só usuário logado)
+# POST /api/eventos  
 @bp.post("")
 @login_obrigatorio
 @validate()
@@ -51,7 +51,7 @@ def criar(body: EventoCreate):
     return jsonify(model.buscar(evento_id)), 201
 
 
-# DELETE /api/eventos/<id>  (só o autor do evento pode excluir)
+# DELETE /api/eventos/<id>  
 @bp.delete("/<int:evento_id>")
 @login_obrigatorio
 def excluir(evento_id):

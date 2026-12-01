@@ -9,7 +9,7 @@ class Evento:
         self._cursor = conn.cursor(dictionary=True)
 
     def listar(self, nome="", data=None, usuario_id=None, limite=10, deslocamento=0):
-        # pesquisa pelo título do evento OU pelo nome do autor
+        # pesquisa pelo título do evento ou pelo nome do autor
         where = "WHERE (e.titulo LIKE %s OR u.nome LIKE %s)"
         params = ["%" + nome + "%", "%" + nome + "%"]
         if data:

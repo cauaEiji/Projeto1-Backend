@@ -22,7 +22,7 @@ def get_db():
     return g.db
 
 
-# chamada automaticamente no fim de cada requisição (teardown_appcontext)
+# chamada automaticamente no fim de cada requisição 
 def close_db(exception):
     db = g.pop("db", None)
     if db is not None:
@@ -68,8 +68,7 @@ def init_db():
 
 
 # O "CREATE TABLE IF NOT EXISTS" não altera tabelas que já existem.
-# Bancos criados no Projeto 1 não têm a coluna "senha" nem os índices,
-# então aqui adicionamos o que estiver faltando.
+
 def atualizar_banco_antigo(cursor):
     cursor.execute(
         "SELECT COUNT(*) FROM information_schema.COLUMNS "

@@ -42,7 +42,7 @@ def create_app():
     def pagina_cadastro():
         return app.send_static_file("cadastro.html")
 
-    # erros de validação do Pydantic -> {"erro": "campo: mensagem; ..."}
+    # erros de validação do Pydantic 
     @app.errorhandler(ValidationError)
     def handle_validation(e):
         erros = (e.body_params or []) + (e.query_params or []) + (e.path_params or [])
@@ -53,7 +53,7 @@ def create_app():
             mensagens.append(f"{campo}: {msg}" if campo else msg)
         return jsonify(erro="; ".join(mensagens)), 400
 
-    # qualquer outro erro vira JSON e fica registrado no log
+    # outro erro vira JSON e fica registrado no log
     @app.errorhandler(Exception)
     def handle_exception(e):
         app.logger.error(f"Ocorreu um erro: {e}")

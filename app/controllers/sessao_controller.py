@@ -21,13 +21,13 @@ def usuario_logado():
     return jsonify(usuario), 200
 
 
-# POST /api/sessao  {email, senha}  -> login
+# POST /api/sessao -> login
 @bp.post("")
 @limiter.limit("5 per minute")
 @validate()
 def login(body: UsuarioLogin):
     usuario = Usuario(get_db()).buscar_por_email(body.email)
-    # usuários antigos (sem senha cadastrada) têm senha vazia: o bcrypt daria erro com ""
+    # usuários antigos (sem senha cadastrada) têm senha vazia
     if not usuario or not usuario["senha"] or not bcrypt.checkpw(body.senha.encode(), usuario["senha"].encode()):
         current_app.logger.warning(f"Tentativa de login inválida para {body.email}")
         return jsonify(erro="email ou senha inválidos"), 401

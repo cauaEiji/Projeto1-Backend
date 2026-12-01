@@ -14,7 +14,7 @@ class UsuarioCreate(BaseModel):
     @field_validator("nome")
     @classmethod
     def validar_nome(cls, value):
-        value = bleach.clean(value.strip(), tags=[], strip=True)  # remove tags HTML (XSS)
+        value = bleach.clean(value.strip(), tags=[], strip=True)  # remove tags HTML 
         if not value:
             raise ValueError("é obrigatório")
         if len(value) > 100:
