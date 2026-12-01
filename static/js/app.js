@@ -11,7 +11,7 @@ const mensagem = document.getElementById("mensagem");
 const campoBusca = document.getElementById("busca");
 const perfil = document.getElementById("perfil");
 
-// api() e erroDe() ficam em /js/api.js
+
 
 function mostrarMensagem(texto, tipo, elemento = mensagem) {
   elemento.textContent = texto;
@@ -47,7 +47,6 @@ function renderPaginacao(container, pagina, onMudarPagina) {
   container.append(anterior, texto, proxima);
 }
 
-// textContent é usado em todo lugar: o navegador nunca interpreta o texto como HTML (XSS)
 function criarItemEvento(ev) {
   const li = document.createElement("li");
 
@@ -84,7 +83,7 @@ function criarItemEvento(ev) {
 
   li.append(info);
 
-  // só o autor vê o botão de excluir (o servidor também confere)
+
   if (usuarioAtual && usuarioAtual.id === ev.usuario_id) {
     const btn = document.createElement("button");
     btn.className = "excluir";
@@ -107,7 +106,6 @@ function renderEventos(ul, eventos) {
   }
 }
 
-// carrega uma página de eventos (filtros: nome, usuario_id) numa lista
 async function carregarLista(ul, paginacao, filtros, pagina) {
   const params = new URLSearchParams({ page: pagina, per_page: ITENS_POR_PAGINA, ...filtros });
   const { ok, dados } = await api(`/api/eventos?${params}`);
@@ -218,7 +216,6 @@ async function excluirEvento(id) {
   atualizarListas();
 }
 
-// login e cadastro ficam em páginas próprias: /login e /cadastro (js/auth.js)
 
 document.getElementById("sair").addEventListener("click", async () => {
   await api("/api/sessao", "DELETE");
@@ -266,5 +263,4 @@ document.getElementById("fechar-perfil").addEventListener("click", () => {
   perfilAbertoId = null;
 });
 
-// ao abrir a página, verifica se já existe uma sessão ativa
 api("/api/sessao").then(({ ok, dados }) => (ok ? entrar(dados) : carregarEventos()));
